@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Professional Bank System — Single File</title>
+  <style>
+    :root{--bg:#f3f7fb;--card:#ffffff;--muted:#6b7280;--accent:#0b69ff;--accent-2:#0b4bd6;--danger:#e11d48;--success:#059669}
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial;margin:0;background:linear-gradient(180deg,var(--bg),#eef4ff);color:#0b1226}
+    header{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#fff;padding:28px 32px;border-bottom-left-radius:14px;border-bottom-right-radius:14px}
+    header h1{margin:0;font-size:22px;letter-spacing:0.2px}
+    header p{margin:6px 0 0;opacity:0.95}
+    .container{max-width:1100px;margin:20px auto;padding:0 20px}
+    .grid{display:grid;grid-template-columns:360px 1fr;gap:18px}
+    .card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 8px 24px rgba(11,18,38,0.06)}
+    .section-title{font-weight:700;margin:0 0 12px;font-size:15px}
+    label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
+    input,select,button{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #e6eef9;font-size:14px}
+    .small{width:48%}
+    .row{display:flex;gap:8px}
+    .muted{color:var(--muted);font-size:13px}
+    .acct-list{display:flex;flex-direction:column;gap:10px}
+    .acct-card{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:10px;border:1px solid #f0f6ff}
+    .acct-info{min-width:0}
+    .acct-title{font-weight:700}
+    .acct-sub{font-size:13px;color:var(--muted)}
+    .balance{font-weight:800;font-size:16px}
+    .actions{display:flex;gap:8px}
+    .btn{background:var(--accent);color:#fff;border:none;padding:8px 12px;border-radius:10px;cursor:pointer}
+    .btn.secondary{background:#eef4ff;color:var(--accent-2)}
+    .btn.ghost{background:transparent;border:1px solid #e6eef9;color:var(--accent-2)}
+    .controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .transactions{max-height:260px;overflow:auto}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;font-size:13px;text-align:left;border-bottom:1px solid #f3f6fa}
+    .right{text-align:right}
+    .dashboard{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .dash-card{padding:12px;border-radius:10px;background:linear-gradient(180deg,#fff,#fbfdff);text-align:center}
+    .dash-number{font-weight:800;font-size:20px}
+    footer{margin:18px 0;text-align:center;color:var(--muted);font-size:13px}
+    /* modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(6,8,23,0.45);display:flex;align-items:center;justify-content:center}
+    .modal{background:var(--card);padding:18px;border-radius:12px;max-width:480px;width:92%}
+    .flex{display:flex;gap:8px;align-items:center}
+    .toast{position:fixed;right:20px;bottom:20px;padding:10px 14px;background:#06132a;color:#fff;border-radius:10px;box-shadow:0 8px 20px rgba(2,6,23,0.25)}
+    .hidden{display:none}
+    .nice-input{display:flex;gap:8px}
+    .nice-input input{flex:1}
+    .muted-small{font-size:12px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>Nationalized Bank — Account Management Portal</h1>
+      <p class="muted-small">Savings & Current accounts • Deposits • Withdrawals • Transfers • Interest • Transaction history</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="grid">
+      <!-- LEFT: Create / Accounts -->
+      <div>
+        <div class="card">
+          <div class="section-title">Create New Account</div>
+          <div>
+            <label>Account Number</label>
+            <input id="acctNum" placeholder="e.g. S1001 or C2001" />
+            <label>Account Holder</label>
+            <input id="holder" placeholder="Full name" />
+            <label>Account Type</label>
+            <select id="acctType"><option value="savings">Savings</option><option value="current">Current</option></select>
+            <label>Initial Balance</label>
+            <input id="initBal" type="number" value="0" />
+            <label>Interest Rate (Savings only, %)</label>
+            <input id="interestRate" type="number" value="5" />
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button id="createBtn" class="btn">Create Account</button>
+              <button id="seedBtn" class="btn secondary">Add Demo Accounts</button>
+              <button id="exportBtn" class="btn ghost">Export CSV</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="section-title">Accounts</div>
+          <div id="accounts" class="acct-list"> <!-- account cards inserted here --> </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Operations / Dashboard -->
+      <div>
+        <div class="card">
+          <div class="section-title">Dashboard</div>
+          <div class="dashboard" id="dashboard">
+            <div class="dash-card"><div class="muted">Total Accounts</div><div class="dash-number" id="totalAccounts">0</div></div>
+            <div class="dash-card"><div class="muted">Total Bank Balance (₹)</div><div class="dash-number" id="totalBalance">0.00</div></div>
+            <div class="dash-card"><div class="muted">Savings Interest Avg (%)</div><div class="dash-number" id="avgInterest">0.00</div></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="section-title">Quick Operations</div>
+          <div class="controls">
+            <div>
+              <label>From Account</label>
+              <select id="fromAcct"></select>
+            </div>
+            <div>
+              <label>To Account (for transfer)</label>
+              <select id="toAcct"></select>
+            </div>
+            <div>
+              <label>Amount (₹)</label>
+              <input id="amount" type="number" placeholder="0.00" />
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <div style="display:flex;gap:8px">
+                <button id="depositBtn" class="btn">Deposit</button>
+                <button id="withdrawBtn" class="btn secondary">Withdraw</button>
+                <button id="transferBtn" class="btn ghost">Transfer</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px">
+            <label>Apply Interest (Savings only):</label>
+            <div class="nice-input">
+              <select id="interestAcct"></select>
+              <button id="applyInterestBtn" class="btn">Apply Interest</button>
+            </div>
+            <div class="muted-small" style="margin-top:6px">Interest uses the account's stored rate and is applied to current balance.</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="section-title">Transaction History</div>
+          <div class="transactions">
+            <table>
+              <thead><tr><th>Time</th><th>Type</th><th>Account(s)</th><th class="right">Amount (₹)</th></tr></thead>
+              <tbody id="txTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="section-title">Unit Tests</div>
+          <div class="muted-small">Run built-in validation for the three conditions required by your assignment.</div>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button id="runTests" class="btn">Run Tests</button>
+            <button id="clearBtn" class="btn secondary">Clear All Data</button>
+          </div>
+          <div id="testResults" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </div>
+
+    <footer>Single-file demo • No external libraries • Data persists in your browser (LocalStorage)</footer>
+  </main>
+
+  <!-- Modal / Toast templates -->
+  <div id="modalRoot" class="hidden"></div>
+  <div id="toast" class="hidden toast"></div>
+
+  <script>
+    // ------------------ Models ------------------
+    class Transaction {
+      constructor(type, amount, source, destination = null) {
+        this.type = type; this.amount = Number(amount); this.source = source; this.destination = destination; this.timestamp = new Date().toISOString();
+      }
+    }
+
+    class Account {
+      constructor(accountNumber, accountHolder, balance = 0) {
+        this.accountNumber = accountNumber; this.accountHolder = accountHolder; this.balance = Number(balance); this.transactions = [];
+      }
+      deposit(amount){ amount = Number(amount); if(amount<=0) throw new Error('Deposit must be positive'); this.balance += amount; const t=new Transaction('Deposit',amount,this.accountNumber); this.transactions.push(t); return t }
+      withdraw(amount){ amount = Number(amount); if(amount<=0) throw new Error('Withdrawal must be positive'); if(this.balance < amount) throw new Error('Insufficient balance'); this.balance -= amount; const t=new Transaction('Withdrawal',amount,this.accountNumber); this.transactions.push(t); return t }
+      transfer(target, amount){ if(!(target instanceof Account)) throw new Error('Target must be Account'); amount = Number(amount); if(amount<=0) throw new Error('Transfer must be positive'); if(this.balance < amount) throw new Error('Insufficient balance'); const t1=this.withdraw(amount); const t2=target.deposit(amount); const t=new Transaction('Transfer',amount,this.accountNumber,target.accountNumber); this.transactions.push(t); target.transactions.push(t); return t }
+    }
+
+    class SavingsAccount extends Account { constructor(no,holder,balance=0,interestRate=0.05){ super(no,holder,balance); this.interestRate = Number(interestRate) } applyInterest(){ const interest = this.balance * this.interestRate; this.balance += interest; const t=new Transaction('Interest', interest, this.accountNumber); this.transactions.push(t); return t } }
+    class CurrentAccount extends Account { constructor(no,holder,balance=0){ super(no,holder,balance) } }
+
+    // ------------------ Persistence ------------------
+    const STORAGE_KEY = 'bank_demo_v1';
+    const accounts = new Map();
+
+    function saveAll(){ const arr = [...accounts.values()].map(a=>({type: a instanceof SavingsAccount ? 'savings':'current', accountNumber:a.accountNumber, accountHolder:a.accountHolder, balance:a.balance, interestRate: a.interestRate||0, transactions: a.transactions})); localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)) }
+    function loadAll(){ const raw = localStorage.getItem(STORAGE_KEY); if(!raw) return; try{ const arr=JSON.parse(raw); arr.forEach(o=>{ let a = o.type==='savings' ? new SavingsAccount(o.accountNumber,o.accountHolder,o.balance,o.interestRate) : new CurrentAccount(o.accountNumber,o.accountHolder,o.balance); a.transactions = o.transactions || []; accounts.set(a.accountNumber,a) }); }catch(e){ console.error('Load failed',e) } }
+
+    // ------------------ UI Helpers ------------------
+    function $(id){ return document.getElementById(id) }
+    function fmt(n){ return Number(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}) }
+
+    function toast(msg, time=3000){ const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),time) }
+
+    function confirmModal(title, msg){ return new Promise((res)=>{ const root = $('modalRoot'); root.innerHTML = `<div class="modal-backdrop"><div class="modal"><h3 style="margin:0">${title}</h3><p class="muted-small">${msg}</p><div style="display:flex;justify-content:flex-end;margin-top:12px;gap:8px"><button id="noBtn" class="btn secondary">Cancel</button><button id="yesBtn" class="btn">Confirm</button></div></div></div>`; root.classList.remove('hidden'); $('yesBtn').focus(); $('yesBtn').addEventListener('click', ()=>{ root.innerHTML=''; root.classList.add('hidden'); res(true) }); $('noBtn').addEventListener('click', ()=>{ root.innerHTML=''; root.classList.add('hidden'); res(false) }) }) }
+
+    // ------------------ Rendering ------------------
+    function renderAccounts(){ const container = $('accounts'); container.innerHTML=''; const from = $('fromAcct'); const to = $('toAcct'); const interestSel = $('interestAcct'); from.innerHTML=''; to.innerHTML=''; interestSel.innerHTML=''; let totalBal=0; let totalSavings=0; let savingsCount=0;
+
+      const sorted = [...accounts.values()].sort((a,b)=>a.accountNumber.localeCompare(b.accountNumber));
+      sorted.forEach(acc=>{ totalBal += acc.balance; if(acc instanceof SavingsAccount){ totalSavings += acc.interestRate; savingsCount++ }
+        const card = document.createElement('div'); card.className='acct-card';
+        const left = document.createElement('div'); left.className='acct-info';
+        left.innerHTML = `<div class="acct-title">${acc.accountNumber} — ${acc.accountHolder}</div><div class="acct-sub">${acc instanceof SavingsAccount ? 'Savings' : 'Current'} account</div>`;
+        const right = document.createElement('div'); right.innerHTML = `<div class="balance">₹ ${fmt(acc.balance)}</div><div class="muted-small">Transactions: ${acc.transactions ? acc.transactions.length : 0}</div>`;
+        card.appendChild(left); card.appendChild(right);
+        card.addEventListener('click', ()=> showAccountDetails(acc.accountNumber));
+        container.appendChild(card);
+
+        const opt1 = document.createElement('option'); opt1.value = acc.accountNumber; opt1.text = `${acc.accountNumber} — ${acc.accountHolder}`; from.appendChild(opt1);
+        const opt2 = document.createElement('option'); opt2.value = acc.accountNumber; opt2.text = `${acc.accountNumber} — ${acc.accountHolder}`; to.appendChild(opt2);
+        const opt3 = document.createElement('option'); opt3.value = acc.accountNumber; opt3.text = `${acc.accountNumber} — ${acc.accountHolder}`; interestSel.appendChild(opt3);
+      })
+
+      $('totalAccounts').textContent = accounts.size;
+      $('totalBalance').textContent = fmt(totalBal);
+      $('avgInterest').textContent = savingsCount? ((totalSavings/savingsCount)*100).toFixed(2) : '0.00';
+
+      renderTxTable(); saveAll();
+    }
+
+    function renderTxTable(){ const tbody = $('txTable'); tbody.innerHTML=''; const allTx = [];
+      accounts.forEach(a=>{ (a.transactions||[]).forEach(t=> allTx.push({...t, account: a.accountNumber})) });
+      allTx.sort((a,b)=> new Date(b.timestamp)-new Date(a.timestamp));
+      allTx.forEach(t=>{ const tr=document.createElement('tr'); tr.innerHTML = `<td>${new Date(t.timestamp).toLocaleString()}</td><td>${t.type}</td><td>${t.destination? t.source+' → '+t.destination : t.source}</td><td class="right">${fmt(t.amount)}</td>`; tbody.appendChild(tr) })
+    }
+
+    function showAccountDetails(accNo){ const acc = accounts.get(accNo); if(!acc) return; const rows = acc.transactions.map(t=>`<tr><td>${new Date(t.timestamp).toLocaleString()}</td><td>${t.type}</td><td>${t.destination? t.source+' → '+t.destination : t.source}</td><td class="right">${fmt(t.amount)}</td></tr>`).join(''); const body = `<div><strong>${acc.accountNumber} — ${acc.accountHolder}</strong><div class="muted-small">Type: ${acc instanceof SavingsAccount? 'Savings' : 'Current'}</div><div style="margin-top:10px;font-weight:800;font-size:18px">Balance: ₹ ${fmt(acc.balance)}</div><hr><div style="max-height:260px;overflow:auto"><table style="width:100%"><thead><tr><th>Time</th><th>Type</th><th>Acc</th><th class='right'>Amt</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+      const root = $('modalRoot'); root.innerHTML = `<div class="modal-backdrop"><div class="modal">${body}<div style="text-align:right;margin-top:12px"><button id="closeAcc" class="btn">Close</button></div></div></div>`; root.classList.remove('hidden'); $('closeAcc').addEventListener('click', ()=>{ root.innerHTML=''; root.classList.add('hidden') }) }
+
+    // ------------------ Actions ------------------
+    $('createBtn').addEventListener('click', ()=>{
+      const no = $('acctNum').value.trim(); const holder = $('holder').value.trim(); const type = $('acctType').value; const bal = Number($('initBal').value||0); const ir = Number($('interestRate').value||0)/100;
+      if(!no||!holder){ alert('Provide account number and holder'); return }
+      if(accounts.has(no)){ alert('Account number already exists'); return }
+      let acc = type==='savings' ? new SavingsAccount(no,holder,bal,ir) : new CurrentAccount(no,holder,bal);
+      accounts.set(no,acc); toast('Account created'); renderAccounts(); $('acctNum').value=''; $('holder').value='';
+    })
+
+    $('seedBtn').addEventListener('click', ()=>{ if(accounts.size>0 && !confirm('This will add demo accounts in addition to existing accounts. Continue?')) return; accounts.set('S001', new SavingsAccount('S001','Alice',1000,0.05)); accounts.set('S002', new SavingsAccount('S002','Charlie',5000,0.04)); accounts.set('C001', new CurrentAccount('C001','Bob',700)); renderAccounts(); toast('Demo accounts added') })
+
+    $('exportBtn').addEventListener('click', ()=>{ const rows=[]; accounts.forEach(a=> rows.push([a.accountNumber,a.accountHolder,a instanceof SavingsAccount ? 'Savings' : 'Current', a.balance, a.interestRate||0])); const csv = ['Account,Holder,Type,Balance,InterestRate', ...rows.map(r=>r.join(','))].join('\n'); const blob=new Blob([csv],{type:'text/csv'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='accounts.csv'; a.click(); URL.revokeObjectURL(url) })
+
+    $('depositBtn').addEventListener('click', async ()=>{
+      const accNo = $('fromAcct').value; const amt = Number($('amount').value||0); if(!accNo){ alert('Select account'); return } if(amt<=0){ alert('Enter positive amount'); return }
+      try{ const acc = accounts.get(accNo); const t = acc.deposit(amt); toast('Deposit successful'); renderAccounts(); }catch(e){ toast('Error: '+e.message) }
+    })
+
+    $('withdrawBtn').addEventListener('click', async ()=>{
+      const accNo = $('fromAcct').value; const amt = Number($('amount').value||0); if(!accNo){ alert('Select account'); return } if(amt<=0){ alert('Enter positive amount'); return }
+      const ok = await confirmModal('Confirm Withdrawal', `Withdraw ₹${fmt(amt)} from ${accNo}?`); if(!ok) return;
+      try{ const acc = accounts.get(accNo); acc.withdraw(amt); toast('Withdrawal successful'); renderAccounts(); }catch(e){ toast('Error: '+e.message) }
+    })
+
+    $('transferBtn').addEventListener('click', async ()=>{
+      const src = $('fromAcct').value; const dst = $('toAcct').value; const amt = Number($('amount').value||0); if(!src||!dst){ alert('Select both accounts'); return } if(src===dst){ alert('Choose different accounts'); return } if(amt<=0){ alert('Enter positive amount'); return }
+      const ok = await confirmModal('Confirm Transfer', `Transfer ₹${fmt(amt)} from ${src} → ${dst}?`); if(!ok) return;
+      try{ const a=accounts.get(src); const b=accounts.get(dst); a.transfer(b,amt); toast('Transfer successful'); renderAccounts(); }catch(e){ toast('Error: '+e.message) }
+    })
+
+    $('applyInterestBtn').addEventListener('click', ()=>{
+      const no = $('interestAcct').value; if(!no){ alert('Select account'); return } const acc = accounts.get(no); if(!(acc instanceof SavingsAccount)){ alert('Interest can only be applied to Savings accounts'); return } const t = acc.applyInterest(); toast(`Applied interest ₹${fmt(t.amount)}`); renderAccounts();
+    })
+
+    $('clearBtn').addEventListener('click', ()=>{ if(!confirm('Clear all accounts and transactions from this browser?')) return; accounts.clear(); localStorage.removeItem(STORAGE_KEY); renderAccounts(); toast('Cleared') })
+
+    // ------------------ Tests ------------------
+    function runTests(){ const results = [];
+      // T1: Withdrawal fails if balance insufficient
+      try{ const a = new SavingsAccount('T1','U1',100,0.05); let failed=false; try{ a.withdraw(200) }catch(e){ failed=true } if(!failed) throw new Error('Withdrawal did not fail'); results.push({name:'Withdrawal fails if balance insufficient',ok:true}) }catch(e){ results.push({name:'Withdrawal fails if balance insufficient',ok:false,err:e.message}) }
+      // T2: Transfer updates both accounts
+      try{ const s=new SavingsAccount('T2S','S',500,0.05); const c=new CurrentAccount('T2C','R',200); s.transfer(c,150); if(s.balance!==350) throw new Error('Sender balance wrong'); if(c.balance!==350) throw new Error('Receiver balance wrong'); results.push({name:'Transfer updates both accounts',ok:true}) }catch(e){ results.push({name:'Transfer updates both accounts',ok:false,err:e.message}) }
+      // T3: Interest applied only to Savings
+      try{ const s=new SavingsAccount('T3S','S',1000,0.05); s.applyInterest(); if(Math.abs(s.balance-1050)>1e-6) throw new Error('Interest not applied correctly'); let err=false; try{ const c=new CurrentAccount('T3C','C',1000); c.applyInterest() }catch(e){ err=true } if(!err) throw new Error('CurrentAccount should not have applyInterest'); results.push({name:'Interest applied only to Savings',ok:true}) }catch(e){ results.push({name:'Interest applied only to Savings',ok:false,err:e.message}) }
+
+      const out = $('testResults'); out.innerHTML=''; results.forEach(r=>{ const div=document.createElement('div'); div.innerHTML = `${r.ok ? '<span style="color:var(--success);font-weight:700">PASS</span>' : '<span style="color:var(--danger);font-weight:700">FAIL</span>'} — ${r.name}${r.err?': '+r.err:''}`; out.appendChild(div) })
+    }
+
+    $('runTests').addEventListener('click', runTests);
+
+    // ------------------ Init ------------------
+    loadAll(); renderAccounts(); // seed if empty
+    if(accounts.size===0){ accounts.set('S001', new SavingsAccount('S001','Alice',1000,0.05)); accounts.set('C001', new CurrentAccount('C001','Bob',500)); saveAll(); renderAccounts() }
+
+    // make table updates reactive (balance animation simplified by re-render)
+    setInterval(()=>{ renderAccounts() }, 5000);
+  </script>
+</body>
+</html>
